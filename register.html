@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Тіркелу - Student Helper</title>
+  <link href='https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css' rel='stylesheet'>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    body {
+        align-items: center;
+        justify-content: center;
+    }
+    .auth-box {
+        margin: 0;
+        width: 100%;
+        max-width: 450px;
+        background: rgba(10, 12, 20, 0.7);
+    }
+  </style>
+</head>
+<body class="dashboard-body">
+  <div class="auth-box card">
+    <h2 style="display:flex; align-items:center; justify-content:center; gap: 10px;">
+      <i class='bx bx-user-plus' style="color: var(--neon-pink); font-size: 2.8rem;"></i>
+      ЖҮЙЕГЕ ТІРКЕЛУ
+    </h2>
+    <p style="text-align:center; margin-top:-1.5rem; margin-bottom: 2rem; color:var(--text-muted);">Жаңа аккаунт ашып, барлық мүмкіндіктерді қолданыңыз</p>
+    
+    <div style="position:relative;">
+      <i class='bx bx-envelope' style="position:absolute; left: 1.5rem; top: 1.4rem; font-size: 1.2rem; color: rgba(255,255,255,0.4);"></i>
+      <input id="user" type="text" placeholder="Логин ойлап табыңыз" style="padding-left: 3.5rem;">
+    </div>
+    
+    <div class="input-group">
+      <i class='bx bx-lock-alt' style="position:absolute; left: 1.5rem; top: 1.4rem; font-size: 1.2rem; color: rgba(255,255,255,0.4); z-index: 10;"></i>
+      <input id="pass" type="password" placeholder="Құпия сөз" style="padding-left: 3.5rem;">
+      <span id="togglePassword" onclick="togglePass()"><i class='bx bx-show'></i></span>
+    </div>
+    
+    <button onclick="register()" style="margin-top: 1rem;"><i class='bx bx-check-circle' style="vertical-align: middle; margin-right: 8px;"></i> Тіркелу</button>
+    <p style="margin-top: 2rem; text-align: center;">Аккаунтыңыз бар ма? <a href="login.html">Кіру</a></p>
+    <p style="margin-top: 1rem; text-align: center; font-size: 0.95rem; color: var(--text-muted);">Сайтқа өту үшін: <a href="index.html" target="_blank">Student Helper</a></p>
+  </div>
+  
+  <script src="auth.js"></script>
+</body>
+</html>

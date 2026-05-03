@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+    <meta charset="UTF-8">
+    <title>Сәтті аяқталды</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .success-box {
+            max-width: 450px;
+            margin: 6rem auto;
+            text-align: center;
+        }
+        .icon {
+            font-size: 5rem;
+            margin-bottom: 1rem;
+            animation: bounce 2s infinite ease-in-out;
+            filter: drop-shadow(0 0 20px rgba(0, 242, 254, 0.4));
+        }
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-15px); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="success-box auth-box">
+        <div class="icon">🚀</div>
+        <h1 id="welcome-msg" style="color: var(--neon-cyan); margin-bottom: 1rem; text-shadow: 0 0 10px rgba(0,242,254,0.4);">Құттықтаймыз!</h1>
+        <p style="font-size: 1.1rem; color: var(--text-main); margin-bottom: 2rem;">Сіз жүйеге сәтті тіркелдіңіз.</p>
+        <button onclick="window.location.href='login.html'">Жүйеге кіру</button>
+    </div>
+
+    <script>
+        const name = localStorage.getItem('lastRegisteredUser');
+        if (name) {
+            document.getElementById('welcome-msg').innerText = name + "!";
+        }
+    </script>
+</body>
+</html>
