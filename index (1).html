@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Helper - Дашборд</title>
+    <!-- Auth Check Script - Redirect to register if not logged in -->
+    <script>
+        // BLOCKING AUTH CHECK - runs immediately before anything else
+        (function() {
+            const currentUser = localStorage.getItem("currentUser");
+            if (!currentUser) {
+                window.location.href = "register.html";
+                throw new Error("Redirecting to register...");
+            }
+        })();
+    </script>
+
+    <link href='https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css' rel='stylesheet'>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="dashboard-body" style="display:none;">
+    <script>document.body.style.display = "flex";</script>
+    <div class="app-layout">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-logo"><i class='bx bxs-graduation'></i> Student Helper</div>
+            
+            <!-- Геймификация профилі (RPG System) -->
+            <div class="user-profile">
+                <div style="display:flex; align-items:center; gap: 12px;">
+                    <div style="width:40px; height:40px; border-radius:50%; background:var(--neon-cyan); display:flex; align-items:center; justify-content:center; color:#000; font-size:1.5rem; font-weight:bold;">
+                        <i class='bx bx-user'></i>
+                    </div>
+                    <div>
+                        <h4 id="sidebarUsername" style="margin:0; color:#fff; font-size:1.1rem; word-break: break-all;">Студент</h4>
+                        <span id="userRank" class="rank-badge">🌱 Талапкер (Lvl 1)</span>
+                    </div>
+                </div>
+                <div class="xp-bar-container">
+                    <div class="xp-bar" id="xpBar"></div>
+                </div>
+                <div class="xp-text"><span id="currentXp">0</span> / <span id="targetXp">100</span> XP</div>
+                
+                <!-- Study Coins -->
+                <div class="coins-display">
+                    <i class='bx bxs-coin-stack' style="color: #f59e0b;"></i>
+                    <span id="studyCoins">0</span> SC
+                </div>
+
+            </div>
+
+            <nav class="sidebar-nav">
+                <a onclick="switchTab('home')" id="tab-home" class="active"><i class='bx bx-home-alt'></i> Басты бет</a>
+                <a onclick="switchTab('tasks')" id="tab-tasks"><i class='bx bx-list-check'></i> Тапсырмалар</a>
+                <a onclick="switchTab('timer')" id="tab-timer"><i class='bx bx-timer'></i> Pomodoro</a>
+                <a onclick="switchTab('achievements')" id="tab-achievements"><i class='bx bx-trophy'></i> Жетістіктер</a>
+                <a onclick="switchTab('zen')" id="tab-zen" style="background: rgba(129, 140, 248, 0.1); color: #818cf8;"><i class='bx bx-leaf'></i> Deep Focus</a>
+                <a onclick="switchTab('capsule')" id="tab-capsule"><i class='bx bx-archive-in'></i> Уақыт капсуласы</a>
+                <a onclick="switchTab('ai-hub')" id="tab-ai-hub" style="background: rgba(0, 242, 254, 0.1); color: var(--neon-cyan); border: 1px solid var(--neon-cyan);"><i class='bx bx-brain'></i> AI Study Hub ✨</a>
+                <a onclick="switchTab('roadmap')" id="tab-roadmap" style="color: #10b981;"><i class='bx bx-sitemap'></i> AI Roadmap</a>
+                <a onclick="switchTab('arcade')" id="tab-arcade" style="color: #e81cff;"><i class='bx bx-joystick'></i> Arcade Game 🕹️</a>
+                <a onclick="switchTab('stats')" id="tab-stats"><i class='bx bx-bar-chart-alt-2'></i> Статистика</a>
+                <a onclick="switchTab('finance')" id="tab-finance"><i class='bx bx-wallet'></i> Қаржы трекері</a>
+                <a onclick="switchTab('flashcards')" id="tab-flashcards"><i class='bx bx-collection'></i> Флешкарталар</a>
+                <a onclick="switchTab('habits')" id="tab-habits"><i class='bx bx-check-shield'></i> Әдеттер</a>
+                <a onclick="switchTab('countdown')" id="tab-countdown"><i class='bx bx-hourglass'></i> Емтихан уақыты</a>
+                <a onclick="switchTab('journal')" id="tab-journal"><i class='bx bx-book-open'></i> Күнделік</a>
+                <a onclick="switchTab('whiteboard')" id="tab-whiteboard"><i class='bx bx-edit-alt'></i> Идея тақтасы</a>
+                <a onclick="switchTab('schedule')" id="tab-schedule" style="color: #f59e0b; border: 1px dashed #f59e0b;"><i class='bx bx-calendar-week'></i> Сабақ кестесі ✨</a>
+            </nav>
+            <button class="logout-btn" onclick="logout()" style="margin-top: auto; width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px;"><i class='bx bx-log-out'></i> Жүйеден шығу</button>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Амандасу / Уақыт (Әрқашан көрініп тұрады) -->
+            <div id="greetingCard" class="card greeting-card" style="margin-bottom: 2rem; display: flex; justify-content: space-between; align-items: center; border-color: var(--neon-cyan); box-shadow: 0 0 20px rgba(0, 242, 254, 0.2);">
+                <div>
+                    <h2 id="greetingText" style="margin: 0; color: var(--neon-cyan); text-shadow: 0 0 10px rgba(0,242,254,0.4);">Сәлем, Студент! 🚀</h2>
+                    <p style="margin-top: 5px; color: var(--text-muted); font-size: 1.1rem;">Дашбордқа қош келдіңіз.</p>
+                </div>
+                <div style="text-align: right;">
+                    <p id="dateText" style="margin: 0; font-size: 1.1rem; color: #fff; font-weight: 600;"></p>
+                </div>
+            </div>
+
+            <!-- Басты бет (Home) -->
+            <div id="home" class="app-section" style="display:block;">
+
+                <!-- Live Stats Row -->
+                <div class="live-stats-row" style="display:grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin-bottom: 2rem;">
+                    <div class="stat-mini-card" onclick="switchTab('tasks')">
+                        <i class='bx bx-list-check'></i>
+                        <div>
+                            <div id="stat-tasks" class="stat-value">0</div>
+                            <div class="stat-label">Тапсырма</div>
+                        </div>
+                    </div>
+                    <div class="stat-mini-card" onclick="switchTab('finance')">
+                        <i class='bx bx-wallet' style="color:#10b981;"></i>
+                        <div>
+                            <div id="stat-balance" class="stat-value" style="color:#10b981;">0 ₸</div>
+                            <div class="stat-label">Баланс</div>
+                        </div>
+                    </div>
+                    <div class="stat-mini-card" onclick="switchTab('countdown')">
+                        <i class='bx bx-hourglass' style="color:var(--neon-pink);"></i>
+                        <div>
+                            <div id="stat-exam" class="stat-value" style="color:var(--neon-pink); font-size:1rem;">—</div>
+                            <div class="stat-label">Емтиханға дейін</div>
+                        </div>
+                    </div>
+                    <div class="stat-mini-card" onclick="switchTab('flashcards')">
+                        <i class='bx bx-collection' style="color:#f59e0b;"></i>
+                        <div>
+                            <div id="stat-cards" class="stat-value" style="color:#f59e0b;">0</div>
+                            <div class="stat-label">Флешкарта</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="dashboard-grid">
+                    <!-- Daily Quests -->
+                    <div class="card">
+                        <h3><i class='bx bx-target-lock' style="color:var(--neon-pink);"></i> Күнделікті Квесттер</h3>
+                        <div id="dailyQuests" style="display:flex; flex-direction:column; gap:12px;">
+                            <div class="quest-item" id="q-task">
+                                <i class='bx bx-circle'></i>
+                                <span>3 тапсырма орында (+50 XP)</span>
+                            </div>
+                            <div class="quest-item" id="q-pomodoro">
+                                <i class='bx bx-circle'></i>
+                                <span>2 сессия Pomodoro (+100 XP)</span>
+                            </div>
+                            <div class="quest-item" id="q-finance">
+                                <i class='bx bx-circle'></i>
+                                <span>Шығын немесе кіріс тірке (+30 XP)</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Ambient Mixer -->
+                    <div class="card">
+                        <h3><i class='bx bx-wind' style="color:var(--neon-cyan);"></i> Focus Дыбыстар</h3>
+                        <div class="ambient-controls">
+                            <div class="ambient-row">
+                                <span>🌧️ Жаңбыр</span>
+                                <input type="range" min="0" max="1" step="0.1" value="0" oninput="setAmbient('rain', this.value)">
+                            </div>
+                            <div class="ambient-row">
+                                <span>☕ Кафе шуы</span>
+                                <input type="range" min="0" max="1" step="0.1" value="0" oninput="setAmbient('cafe', this.value)">
+                            </div>
+                            <div class="ambient-row">
+                                <span>🔥 От дауысы</span>
+                                <input type="range" min="0" max="1" step="0.1" value="0" oninput="setAmbient('fire', this.value)">
+                            </div>
+                            <div class="ambient-row">
+                                <span>🌲 Орман</span>
+                                <input type="range" min="0" max="1" step="0.1" value="0" oninput="setAmbient('forest', this.value)">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <h3><i class='bx bx-headphone' style="margin-right: 8px;"></i> Study Lo-Fi Radio</h3>
+                        <iframe width="100%" height="250" src="https://www.youtube.com/embed/jfKfPfyJRdk?autoplay=0&controls=1" title="lofi hip hop radio" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen style="border-radius: 12px; border: 1px solid var(--glass-border);"></iframe>
+                        <p style="text-align: center; margin-top: 10px;">Сабақ оқуға арналған музыка 🎶</p>
+                    </div>
+
+                    <div class="card cyber-shop">
+                        <h3><i class='bx bx-store-alt' style="color: #f59e0b;"></i> Cyber Shop</h3>
+                        <p style="font-size: 0.9rem; margin-bottom: 1rem;">Skin-ді жаңарту (50 SC):</p>
+                        <div class="shop-items" style="display: flex; gap: 10px; flex-wrap: wrap;">
+                            <button onclick="buySkin('🐶')" class="shop-btn">🐶</button>
+                            <button onclick="buySkin('🐱')" class="shop-btn">🐱</button>
+                            <button onclick="buySkin('🦊')" class="shop-btn">🦊</button>
+                            <button onclick="buySkin('🐲')" class="shop-btn">🐲</button>
+                            <button onclick="buySkin('🚀')" class="shop-btn">🚀</button>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <h3><i class='bx bx-link' style="margin-right: 8px;"></i> Пайдалы сілтемелер</h3>
+                        <div class="links-grid" style="grid-template-columns: repeat(2, 1fr);">
+                            <a href="https://chat.openai.com" target="_blank" class="link-item">ChatGPT</a>
+                            <a href="https://canva.com" target="_blank" class="link-item">Canva</a>
+                            <a href="https://scholar.google.com" target="_blank" class="link-item">Google Scholar</a>
+                            <a href="https://github.com" target="_blank" class="link-item">GitHub</a>
+                            <a href="login.html" class="link-item">Кіру беті</a>
+                        </div>
+                    </div>
+
+                    <!-- Mood Tracker Widget -->
+                    <div class="card mood-card">
+                        <h3><i class='bx bx-smile' style="color:var(--neon-cyan);"></i> Көңіл-күй трекері</h3>
+                        <p style="font-size: 0.9rem; margin-bottom: 1rem;">Бүгінгі күйіңіз қалай?</p>
+                        <div class="mood-options">
+                            <button onclick="setMood('happy')" title="Керемет">😊</button>
+                            <button onclick="setMood('neutral')" title="Орташа">😐</button>
+                            <button onclick="setMood('sad')" title="Мұңлы">😔</button>
+                            <button onclick="setMood('productive')" title="Жұмысқа дайын">🔥</button>
+                            <button onclick="setMood('tired')" title="Шаршадым">😫</button>
+                        </div>
+                        <div id="moodStatus" style="margin-top: 1rem; font-size: 0.9rem; color: var(--neon-cyan);"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tasks Section -->
+            <div id="tasks" class="app-section card" style="display:none;">
+                <h3><i class='bx bx-list-check' style="margin-right: 8px;"></i> Тапсырмалар (To-Do)</h3>
+                <div class="gpa-inputs">
+                    <input type="text" id="taskInput" placeholder="Тапсырманы жазыңыз...">
+                    <input type="date" id="taskDate">
+                </div>
+                <button onclick="addTask()"><i class='bx bx-plus'></i> Қосу</button>
+                <ul id="taskList" style="margin-top: 1rem;"></ul>
+            </div>
+
+            <!-- Pomodoro Section -->
+            <div id="timer" class="app-section card" style="display:none;">
+                <h3><i class='bx bx-timer' style="margin-right: 8px;"></i> Pomodoro Таймер</h3>
+                <div style="display: flex; gap: 10px; justify-content: center; margin-bottom: 10px;">
+                    <button onclick="setPomodoro(25)" style="background: rgba(0,242,254,0.2); color: var(--neon-cyan); border: 1px solid var(--neon-cyan);"><i class='bx bx-book-reader'></i> Оқу (25 мин)</button>
+                    <button onclick="setPomodoro(5)" style="background: rgba(232,28,255,0.2); color: var(--neon-pink); border: 1px solid var(--neon-pink);"><i class='bx bx-coffee'></i> Үзіліс (5 мин)</button>
+                </div>
+                <p id="timerDisplay" style="font-size: 5rem; text-align: center; margin: 1rem 0; font-weight: 800; color: var(--neon-cyan); text-shadow: 0 0 15px rgba(0,242,254,0.4); font-family: monospace;">25:00</p>
+                <div style="display: flex; gap: 10px;">
+                    <button onclick="startPomodoro()">Бастау</button>
+                    <button onclick="stopPomodoro()" style="background: transparent; border: 1px solid var(--danger); color: var(--danger);">Тоқтату / Қайта бастау</button>
+                </div>
+            </div>
+
+            <!-- Achievements Section -->
+            <div id="achievements" class="app-section card" style="display:none;">
+                <h3><i class='bx bx-trophy' style="margin-right: 8px; color: #f59e0b;"></i> Сіздің Жетістіктеріңіз</h3>
+                <div class="achievements-list" id="achievementsList">
+                    <!-- Бул жер автоматты түрде толады -->
+                </div>
+            </div>
+
+            <!-- AI Section -->
+            <div id="ai" class="app-section card" style="display:none;">
+                <h3><i class='bx bx-bot' style="margin-right: 8px;"></i> Дауысты AI Көмекші</h3>
+                <input id="aiInput" placeholder="Сұрақ қойыңыз... (мысалы: сессия, стипендия деген не?)">
+                <button onclick="askAI()"><i class='bx bx-send'></i> Сұрау</button>
+                <div id="aiOutput" style="margin-top: 1.5rem; padding: 1.5rem; border-radius: 12px; background: rgba(0, 242, 254, 0.1); color: var(--neon-cyan); border: 1px solid rgba(0, 242, 254, 0.3); font-weight: 500; display: none; text-shadow: 0 0 8px rgba(0,242,254,0.4); line-height: 1.6;"></div>
+            </div>
+
+            <!-- СТАТИСТИКА / GPA Section -->
+            <div id="stats" class="app-section" style="display:none;">
+                <div class="dashboard-grid">
+                    <div class="card">
+                        <h3><i class='bx bx-line-chart' style="margin-right: 8px;"></i> Оқу апталығы</h3>
+                        <canvas id="myChart" height="200"></canvas>
+                    </div>
+                    <div class="card">
+                        <h3><i class='bx bxs-graduation' style="margin-right: 8px;"></i> GPA Есептеуіш</h3>
+                        <div class="gpa-inputs">
+                            <input type="text" id="grade" placeholder="Баға (әріппен: A, B+, т.б.)">
+                            <input type="number" id="credits" placeholder="Кредит саны">
+                        </div>
+                        <button onclick="calculateGPA()">Есептеу</button>
+                        <p id="gpaResult" style="font-weight: 800; font-size: 2.5rem; color: var(--neon-cyan); text-align: center; margin-top: 1.5rem; text-shadow: 0 0 10px rgba(0,242,254,0.4);">GPA: 0.0</p>
+                    </div>
+                    <div class="card">
+                        <h3><i class='bx bx-grid-alt' style="margin-right: 8px;"></i> Matrix Focus Heatmap</h3>
+                        <p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:1rem;">Соңғы 30 күндегі оқу белсенділігіңіз:</p>
+                        <div id="matrixHeatmap" class="matrix-heatmap"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Finance Tracker Section -->
+            <div id="finance" class="app-section card" style="display:none;">
+                <h3><i class='bx bx-wallet' style="margin-right: 8px;"></i> Қаржы трекері (Стипендия / Шығын)</h3>
+                <div style="background: rgba(0, 0, 0, 0.4); padding: 2rem; border-radius: 16px; margin-bottom: 2rem; border: 1px solid var(--glass-border);">
+                    <h2 style="margin:0; font-size: 3rem; text-align:center; color: var(--neon-cyan);"><span id="totalBalance">0</span> ₸</h2>
+                    <p style="text-align:center; margin-top:10px; color: var(--text-muted); font-size: 1.2rem;">Ағымдағы баланс</p>
+                </div>
+                <div class="gpa-inputs">
+                    <input type="text" id="financeDesc" placeholder="Тағайындалуы (М: Тамақ, Стипендия)">
+                    <input type="number" id="financeAmount" placeholder="Сомасы (₸)">
+                </div>
+                <div style="display: flex; gap: 15px; margin-bottom: 2rem;">
+                    <button onclick="addFinance('income')" style="background: rgba(16, 185, 129, 0.2); color: #10b981; border: 1px solid #10b981;"><i class='bx bx-up-arrow-alt'></i> Кіріс (Пайда)</button>
+                    <button onclick="addFinance('expense')" style="background: rgba(239, 68, 68, 0.2); color: #ef4444; border: 1px solid #ef4444;"><i class='bx bx-down-arrow-alt'></i> Шығыс (Құртқаным)</button>
+                </div>
+                <ul id="financeList" style="margin-bottom: 1rem; display: flex; flex-direction: column; gap: 10px;"></ul>
+            </div>
+
+            <!-- Флешкарталар Section -->
+            <div id="flashcards" class="app-section card" style="display:none;">
+                <h3><i class='bx bx-collection' style="margin-right: 8px;"></i> Флешкарталар (Сұрақ-Жауап)</h3>
+                <div class="gpa-inputs">
+                    <input type="text" id="fcQuestion" placeholder="Сұрақ (мыс: Орталық жүйке жүйесі деген не?)">
+                    <input type="text" id="fcAnswer" placeholder="Жауабы...">
+                </div>
+                <button onclick="addFlashcard()" style="margin-bottom: 2rem;"><i class='bx bx-layer-plus'></i> Карточка қосу</button>
+                <div id="flashcardsContainer" class="dashboard-grid" style="grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));"></div>
+            </div>
+
+            <!-- Әдеттер трекері Section -->
+            <div id="habits" class="app-section card" style="display:none;">
+                <h3><i class='bx bx-check-shield' style="margin-right: 8px;"></i> Әдеттер трекері (Күнделікті жасау)</h3>
+                <div class="gpa-inputs">
+                    <input type="text" id="habitInput" placeholder="Жаңа әдет қосу (мыс: Күніне 2л су ішу)">
+                    <button onclick="addHabit()" style="width: auto; padding: 0 2rem;"><i class='bx bx-plus'></i> Қосу</button>
+                </div>
+                <div id="habitsList" style="margin-top: 2rem; display: flex; flex-direction: column; gap: 15px;"></div>
+            </div>
+
+            <!-- Емтихан Countdown Section -->
+            <div id="countdown" class="app-section card" style="display:none;">
+                <h3><i class='bx bx-hourglass' style="margin-right: 8px;"></i> Емтихан кері санағы</h3>
+                <div class="gpa-inputs">
+                    <input type="text" id="examName" placeholder="Емтихан атауы (мыс: Физика, Математика)">
+                    <input type="datetime-local" id="examDate">
+                </div>
+                <button onclick="setExam()" style="margin-bottom: 2rem;"><i class='bx bx-time-five'></i> Уақытты орнату</button>
+                <div style="background: rgba(0, 0, 0, 0.4); padding: 3rem 2rem; border-radius: 16px; border: 1px solid var(--glass-border); text-align: center;">
+                    <h2 id="examDisplayName" style="margin-top:0; color: var(--neon-cyan); margin-bottom: 2rem; font-size: 2rem;">Емтихан орнатылмаған</h2>
+                    <div style="display:flex; justify-content:center; gap: 1.5rem; font-size: 3rem; font-weight: 800; color: #fff;">
+                        <div style="display:flex;flex-direction:column;">
+                            <span id="cdDays">00</span>
+                            <small style="font-size: 1rem; color: var(--text-muted); font-weight: normal; text-transform: uppercase; margin-top: 10px;">Күн</small>
+                        </div>
+                        <span style="color: var(--neon-pink);">:</span>
+                        <div style="display:flex;flex-direction:column;">
+                            <span id="cdHours">00</span>
+                            <small style="font-size: 1rem; color: var(--text-muted); font-weight: normal; text-transform: uppercase; margin-top: 10px;">Сағат</small>
+                        </div>
+                        <span style="color: var(--neon-pink);">:</span>
+                        <div style="display:flex;flex-direction:column;">
+                            <span id="cdMins">00</span>
+                            <small style="font-size: 1rem; color: var(--text-muted); font-weight: normal; text-transform: uppercase; margin-top: 10px;">Мин</small>
+                        </div>
+                        <span style="color: var(--neon-pink);">:</span>
+                        <div style="display:flex;flex-direction:column;">
+                            <span id="cdSecs">00</span>
+                            <small style="font-size: 1rem; color: var(--text-muted); font-weight: normal; text-transform: uppercase; margin-top: 10px;">Сек</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Күнделік Section -->
+            <div id="journal" class="app-section card" style="display:none;">
+                <h3><i class='bx bx-book-open' style="margin-right: 8px;"></i> Студенттің күнделігі</h3>
+                <textarea id="journalInput" rows="6" placeholder="Бүгін не болды, қандай жаңа идеялар келді? Мына жерге жазып сақтаңыз..." style="width: 100%; padding: 1.5rem; border-radius: 16px; background: rgba(0,0,0,0.4); color: #fff; border: 1px solid var(--glass-border); margin-bottom: 1.5rem; font-family: inherit; font-size: 1.1rem; resize: vertical; box-sizing: border-box;"></textarea>
+                <button onclick="addJournal()"><i class='bx bx-edit'></i> Күнделікке қосу</button>
+                <div id="journalList" style="margin-top: 3rem; display:flex; flex-direction: column; gap: 1.5rem;"></div>
+            </div>
+
+            <!-- Сурет тақтасы (Neon Whiteboard) Section -->
+            <div id="whiteboard" class="app-section card" style="display:none; height: 80vh;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                    <h3><i class='bx bx-edit-alt' style="margin-right: 8px;"></i> Неон Сурет & Идея Тақтасы</h3>
+                    <div style="display: flex; gap: 10px;">
+                        <button onclick="setBrushColor('#00f2fe')" style="background:#00f2fe; width:36px; height:36px; border-radius:50%; padding:0; box-shadow:0 0 15px #00f2fe;"></button>
+                        <button onclick="setBrushColor('#e81cff')" style="background:#e81cff; width:36px; height:36px; border-radius:50%; padding:0; box-shadow:0 0 15px #e81cff;"></button>
+                        <button onclick="setBrushColor('#10b981')" style="background:#10b981; width:36px; height:36px; border-radius:50%; padding:0; box-shadow:0 0 15px #10b981;"></button>
+                        <button onclick="setBrushColor('#f59e0b')" style="background:#f59e0b; width:36px; height:36px; border-radius:50%; padding:0; box-shadow:0 0 15px #f59e0b;"></button>
+                        <button onclick="setBrushColor('#ffffff')" style="background:#ffffff; width:36px; height:36px; border-radius:50%; padding:0; box-shadow:0 0 15px #ffffff;"></button>
+                        <button onclick="setEraser()" style="background:rgba(255,255,255,0.1); width:36px; height:36px; border-radius:5px; padding:0; color:#fff; display:flex; align-items:center; justify-content:center; border: 1px solid var(--glass-border);"><i class='bx bx-eraser'></i></button>
+                        <button onclick="clearBoard()" style="background:var(--danger); width:36px; height:36px; border-radius:5px; padding:0; color:#fff; display:flex; align-items:center; justify-content:center; box-shadow:0 0 15px var(--danger);"><i class='bx bx-trash'></i></button>
+                    </div>
+                </div>
+                <p style="margin-top:-1.5rem; margin-bottom:1.5rem; color:var(--text-muted);">Формула жазыңыз, идея сызыңыз, ми картасын جاسаңыз. Осы суретіңіз сақталып тұрады!</p>
+                <canvas id="drawingBoard" style="width: 100%; height: calc(100% - 100px); background: #000; border: 1px solid var(--neon-cyan); border-radius: 12px; cursor: crosshair; box-shadow: inset 0 0 50px rgba(0,242,254,0.1);"></canvas>
+            </div>
+
+            <!-- Сабақ кестесі (Weekly Schedule) Section -->
+            <div id="schedule" class="app-section card" style="display:none;">
+                <h3><i class='bx bx-calendar-week' style="margin-right:8px; color:#f59e0b;"></i> Апталық сабақ кестесі</h3>
+                <p style="margin-top:-1rem; margin-bottom:1.5rem; color:var(--text-muted);">Сабақтарыңызды күнделікті кестеге қосыңыз</p>
+
+                <!-- Форма -->
+                <div style="background: rgba(245,158,11,0.05); border: 1px solid rgba(245,158,11,0.2); border-radius: 12px; padding: 1.5rem; margin-bottom: 2rem;">
+                    <div class="gpa-inputs" style="flex-wrap: wrap;">
+                        <select id="schedDay" style="padding:1.2rem 1.5rem; border-radius:14px; border:1px solid rgba(255,255,255,0.1); background:rgba(0,0,0,0.4); color:#fff; font-family:inherit; font-size:1rem; box-sizing:border-box;">
+                            <option value="Дүйсенбі">Дүйсенбі</option>
+                            <option value="Сейсенбі">Сейсенбі</option>
+                            <option value="Сәрсенбі">Сәрсенбі</option>
+                            <option value="Бейсенбі">Бейсенбі</option>
+                            <option value="Жұма">Жұма</option>
+                            <option value="Сенбі">Сенбі</option>
+                        </select>
+                        <input type="time" id="schedTime" style="padding:1.2rem 1.5rem; border-radius:14px; border:1px solid rgba(255,255,255,0.1); background:rgba(0,0,0,0.4); color:#fff; font-family:inherit; font-size:1rem; box-sizing:border-box;">
+                        <input type="text" id="schedSubject" placeholder="Пән атауы (мыс: Математика)" style="flex:1; min-width:200px;">
+                        <input type="text" id="schedRoom" placeholder="Аудитория / онлайн" style="flex:0.5; min-width:130px;">
+                    </div>
+                    <button onclick="addScheduleItem()" style="max-width:250px;"><i class='bx bx-plus'></i> Сабақ қосу</button>
+                </div>
+
+                <!-- Апталық кесте торы -->
+                <div id="weekGrid" class="week-grid"></div>
+            </div>
+
+            <!-- Deep Focus Section -->
+            <div id="zen" class="app-section card" style="display:none; text-align:center;">
+                <i class='bx bx-leaf' style="font-size: 4rem; color: #818cf8; margin-bottom: 1rem;"></i>
+                <h2>Deep Focus Mode</h2>
+                <p>Барлық артық ақпаратты өшіріп, tek оқуға зейін қойыңыз.</p>
+                <button onclick="toggleZen(true)" style="max-width: 300px; margin: 2rem auto; display: block; background: #818cf8;"><i class='bx bx-play'></i> Зен режимді қосу</button>
+            </div>
+
+            <!-- Time Capsule Section -->
+            <div id="capsule" class="app-section card" style="display:none;">
+                <h3><i class='bx bx-archive-in' style="margin-right: 8px;"></i> Болашаққа арналған уақыт капсуласы</h3>
+                <div class="gpa-inputs">
+                    <textarea id="capsuleText" placeholder="Болашақ өзіңізге хат жазыңыз..." style="width:100%; border-radius:12px; background:rgba(0,0,0,0.4); border:1px solid var(--glass-border); color:#fff; padding:1rem; min-height:100px;"></textarea>
+                </div>
+                <div class="gpa-inputs">
+                    <input type="date" id="capsuleUnlockDate">
+                </div>
+                <button onclick="saveCapsule()"><i class='bx bx-lock-alt'></i> Капсуланы құлыптау</button>
+                <div id="capsuleList" style="margin-top:2rem; display:grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap:20px;"></div>
+            </div>
+
+            <!-- AI Study Hub Section -->
+            <div id="ai-hub" class="app-section card" style="display:none;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:2rem;">
+                    <h3><i class='bx bx-brain'></i> AI Study Hub: Интеллектуалды талдау</h3>
+                    <span class="rank-badge" style="background:rgba(0,242,254,0.1);">Powered by StudentAI</span>
+                </div>
+                
+                <p style="margin-top:-1.5rem; margin-bottom:1.5rem;">Конспектіңізді немесе мәтінді осында қойыңыз. AI оны талдап, тесттер мен флешкарталар дайындайды.</p>
+                
+                <textarea id="aiStudyInput" rows="8" placeholder="Лекция мәтінін немесе кез келген оқу материалын осында қойыңыз..." style="width:100%; padding:1.5rem; border-radius:16px; background:rgba(0,0,0,0.4); color:#fff; border:1px solid var(--glass-border); margin-bottom:1.5rem; font-family:inherit; font-size:1.1rem; resize:vertical; box-sizing:border-box;"></textarea>
+                
+                <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:15px; margin-bottom:2rem;">
+                    <button onclick="processAIStudy('summary')" style="background:rgba(129, 140, 248, 0.2); color:#818cf8; border:1px solid #818cf8;"><i class='bx bx-align-left'></i> Қысқаша мазмұн</button>
+                    <button onclick="processAIStudy('quiz')" style="background:rgba(232, 28, 255, 0.2); color:var(--neon-pink); border:1px solid var(--neon-pink);"><i class='bx bx-help-circle'></i> Тест жасау</button>
+                    <button onclick="processAIStudy('cards')" style="background:rgba(0, 242, 254, 0.2); color:var(--neon-cyan); border:1px solid var(--neon-cyan);"><i class='bx bx-copy-alt'></i> Флешкарталар</button>
+                </div>
+
+                <div id="aiStudyOutput" class="ai-output-box" style="display:none;">
+                    <div id="aiStudyContent" style="line-height:1.8;"></div>
+                </div>
+            </div>
+
+            <!-- AI Roadmap Section -->
+            <div id="roadmap" class="app-section card" style="display:none;">
+                <h3><i class='bx bx-sitemap'></i> AI Subject Roadmap Designer</h3>
+                <p>Кез келген тақырыпты жазыңыз, AI оны меңгерудің визуалды жоспарын құрады.</p>
+                <div class="gpa-inputs">
+                    <input type="text" id="roadmapInput" placeholder="Мысалы: Python негіздері, Маркетинг, Физика...">
+                    <button onclick="generateRoadmap()" style="width:auto; padding:0 2rem; background:var(--neon-primary);"><i class='bx bx-wand'></i> Картаны құру</button>
+                </div>
+                <div id="roadmapContainer" style="width:100%; height:400px; background:rgba(0,0,0,0.4); border:1px solid var(--glass-border); border-radius:12px; margin-top:1.5rem; position:relative; overflow:hidden;">
+                    <canvas id="roadmapCanvas"></canvas>
+                </div>
+            </div>
+
+            <!-- Arcade Section -->
+            <div id="arcade" class="app-section card" style="display:none; text-align:center;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.5rem;">
+                    <h3><i class='bx bx-joystick'></i> Cyber Arcade Hub</h3>
+                    <div id="arcadeCoins" style="color:#f59e0b; font-weight:800;">SC: <span id="currentSC">0</span></div>
+                </div>
+
+                <!-- Game Selection Menu -->
+                <div style="display:flex; gap:10px; justify-content:center; margin-bottom:2rem;">
+                    <button onclick="showGame('jump')" class="game-nav-btn active">Cyber Jump</button>
+                    <button onclick="showGame('snake')" class="game-nav-btn">Cyber Snake</button>
+                    <button onclick="showGame('memory')" class="game-nav-btn">Memory Match</button>
+                </div>
+
+                <!-- Cyber Jump Game -->
+                <div id="game-jump" class="game-container-box">
+                    <p style="margin-bottom:1.5rem;">Кедергілерден секіріңіз! Әр 10 ұпай = 1 SC 💰</p>
+                    <div id="gameContainer" style="width:100%; max-width:500px; height:250px; background:#080b12; border:2px solid var(--neon-pink); border-radius:12px; margin:0 auto; position:relative; overflow:hidden; cursor:pointer;" onclick="gameJump()">
+                        <div id="gamePet" style="position:absolute; bottom:20px; left:50px; font-size:2rem; transition: bottom 0.3s cubic-bezier(0.1, 0.7, 0.1, 1);">🤖</div>
+                        <div id="gameObstacle" style="position:absolute; bottom:20px; right:-50px; width:25px; height:35px; background:var(--neon-pink); box-shadow:0 0 15px var(--neon-pink); border-radius:5px;"></div>
+                        <div id="gameScore" style="position:absolute; top:20px; right:20px; font-size:1.5rem; font-weight:800; color:#fff;">0</div>
+                        <div id="gameMsg" style="position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); color:#fff; font-weight:800;">Ойынды бастау үшін БАСЫҢЫЗ!</div>
+                    </div>
+                    <button id="gameStartBtn" onclick="startGame()" style="margin-top:1rem; max-width:150px;">Бастау</button>
+                </div>
+
+                <!-- Cyber Snake Game -->
+                <div id="game-snake" class="game-container-box" style="display:none;">
+                    <p style="margin-bottom:1rem;">Жыланды басқарыңыз (пернетақта немесе батырмалар)! 🍎 = 2 SC</p>
+                    <canvas id="snakeCanvas" width="400" height="300" style="background:#000; border:2px solid var(--neon-cyan); border-radius:10px;"></canvas>
+                    <div style="margin-top:1rem; display:grid; grid-template-columns: repeat(3, 50px); gap:10px; justify-content:center;">
+                        <div style="grid-column: 2;"><button onclick="changeSnakeDir('up')" class="dir-btn">▲</button></div>
+                        <button onclick="changeSnakeDir('left')" class="dir-btn">◀</button>
+                        <button onclick="changeSnakeDir('down')" class="dir-btn">▼</button>
+                        <button onclick="changeSnakeDir('right')" class="dir-btn">▶</button>
+                    </div>
+                    <button onclick="startSnakeGame()" style="margin-top:1rem; max-width:150px;">Ойынды Бастау</button>
+                </div>
+
+                <!-- Memory Match Game -->
+                <div id="game-memory" class="game-container-box" style="display:none;">
+                    <p style="margin-bottom:1rem;">Жұптарды табыңыз! Барлығын тапсаңыз: 20 SC 🎁</p>
+                    <div id="memoryBoard" style="display:grid; grid-template-columns: repeat(4, 1fr); gap:10px; max-width:400px; margin:0 auto;"></div>
+                    <button onclick="startMemoryGame()" style="margin-top:1.5rem; max-width:200px;">Жаңа ойын</button>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- Zen Mode Overlay -->
+    <div id="zenOverlay">
+        <div class="zen-timer" id="zenTimer">25:00</div>
+        <div class="zen-breathing" id="zenStatus">Тыныс алыңыз...</div>
+        <button onclick="toggleZen(false)" style="max-width:200px; background:transparent; border:1px solid rgba(255,255,255,0.2);"><i class='bx bx-x'></i> Режимнен шығу</button>
+    </div>
+
+    <!-- SwitchTab Script -->
+    <script>
+        function switchTab(tabId) {
+            document.querySelectorAll('.app-section').forEach(sec => sec.style.display = 'none');
+            document.getElementById(tabId).style.display = 'block';
+            document.querySelectorAll('.sidebar-nav a').forEach(a => a.classList.remove('active'));
+            document.getElementById('tab-' + tabId).classList.add('active');
+
+            // Canvas whiteboard-ты ашқан кезде дұрыс өлшемге келтіру
+            if (tabId === 'whiteboard') {
+                setTimeout(() => {
+                    if (typeof initWhiteboard === 'function' && !window._wbInitialized) {
+                        initWhiteboard();
+                        window._wbInitialized = true;
+                    } else if (typeof resizeWBCanvas === 'function') {
+                        resizeWBCanvas();
+                    }
+                }, 50);
+            }
+            // Кесте ашылса жаңарту
+            if (tabId === 'schedule' && typeof loadSchedule === 'function') {
+                loadSchedule();
+            }
+            // Басты бет ашылса статистиканы жаңарту
+            if (tabId === 'home' && typeof updateHomeStats === 'function') {
+                setTimeout(updateHomeStats, 50);
+            }
+            // Уақыт капсуласын жүктеу
+            if (tabId === 'capsule' && typeof loadCapsules === 'function') {
+                loadCapsules();
+            }
+            // Аркада балансын жаңарту
+            if (tabId === 'arcade') {
+                const scDisplay = document.getElementById("currentSC");
+                if (scDisplay) scDisplay.innerText = studyCoins;
+            }
+        }
+    </script>
+    <script src="auth.js"></script>
+    <div class="particles-container" id="particles"></div>
+
+    <!-- Cyber Terminal Overlay -->
+    <div id="cyberTerminal" class="terminal-overlay" style="display:none;">
+        <div class="terminal-header">
+            <span><i class='bx bx-terminal'></i> CYBER_TERMINAL_v1.0</span>
+            <button onclick="toggleTerminal()" style="background:transparent; border:none; color:#fff; cursor:pointer;"><i class='bx bx-x' style="font-size:1.5rem;"></i></button>
+        </div>
+        <div id="terminalOutput" class="terminal-body">
+            <div>[SYSTEM] Терминал іске қосылды. Көмек үшін 'help' деп жазыңыз.</div>
+        </div>
+        <div class="terminal-input-row">
+            <span style="color:var(--neon-cyan); font-weight:bold;">></span>
+            <input type="text" id="terminalInput" placeholder="..." autofocus>
+        </div>
+    </div>
+
+    <!-- Terminal Toggle Button -->
+    <button onclick="toggleTerminal()" class="terminal-toggle-btn"><i class='bx bx-terminal'></i> CLI</button>
+</body>
+</html>
